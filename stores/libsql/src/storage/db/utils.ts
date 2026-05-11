@@ -15,7 +15,7 @@ import { parseSqlIdentifier } from '@mastra/core/utils';
  * @returns JSON string representation, with non-serializable values removed
  */
 export const safeStringify = (value: unknown): string => {
-  const seen = new WeakSet<object>();
+  const stack = new WeakSet<object>();
 
   const sanitize = (val: unknown): unknown => {
     if (val === null || val === undefined) return val;
@@ -24,37 +24,42 @@ export const safeStringify = (value: unknown): string => {
     if (typeof val === 'bigint') return val.toString();
     if (typeof val !== 'object') return val;
 
-    // Circular reference check
-    if (seen.has(val)) return undefined;
-    seen.add(val);
+    // Circular reference check. Track only the current traversal path so
+    // repeated references in different branches are preserved.
+    if (stack.has(val)) return undefined;
+    stack.add(val);
 
-    // Check for RPC proxy (throws on property access including toJSON)
     try {
-      (val as Record<string, unknown>).toJSON;
-      Object.keys(val);
-    } catch {
-      return undefined;
-    }
-
-    // Call toJSON if available (like RequestContext)
-    if (typeof (val as Record<string, unknown>).toJSON === 'function') {
-      return sanitize((val as { toJSON: () => unknown }).toJSON());
-    }
-
-    // Recursively sanitize arrays
-    if (Array.isArray(val)) {
-      return val.map(item => sanitize(item));
-    }
-
-    // Recursively sanitize objects
-    const result: Record<string, unknown> = {};
-    for (const key of Object.keys(val)) {
-      const sanitized = sanitize((val as Record<string, unknown>)[key]);
-      if (sanitized !== undefined) {
-        result[key] = sanitized;
+      // Check for RPC proxy (throws on property access including toJSON)
+      try {
+        (val as Record<string, unknown>).toJSON;
+        Object.keys(val);
+      } catch {
+        return undefined;
       }
+
+      // Call toJSON if available (like RequestContext)
+      if (typeof (val as Record<string, unknown>).toJSON === 'function') {
+        return sanitize((val as { toJSON: () => unknown }).toJSON());
+      }
+
+      // Recursively sanitize arrays
+      if (Array.isArray(val)) {
+        return val.map(item => sanitize(item));
+      }
+
+      // Recursively sanitize objects
+      const result: Record<string, unknown> = {};
+      for (const key of Object.keys(val)) {
+        const sanitized = sanitize((val as Record<string, unknown>)[key]);
+        if (sanitized !== undefined) {
+          result[key] = sanitized;
+        }
+      }
+      return result;
+    } finally {
+      stack.delete(val);
     }
-    return result;
   };
 
   return JSON.stringify(sanitize(value)) ?? 'null';
