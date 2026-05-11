@@ -1,5 +1,14 @@
 # @mastra/server
 
+## 1.33.0-alpha.11
+
+### Patch Changes
+
+- Fixed FGA EE license gating so production servers require an Enterprise license when FGA is configured. ([#16362](https://github.com/mastra-ai/mastra/pull/16362))
+
+- Updated dependencies [[`bbcd93c`](https://github.com/mastra-ai/mastra/commit/bbcd93cf7d8aa1007d6d84bfd033b8015c912087)]:
+  - @mastra/core@1.33.0-alpha.11
+
 ## 1.33.0-alpha.10
 
 ### Patch Changes

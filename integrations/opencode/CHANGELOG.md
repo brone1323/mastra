@@ -1,5 +1,12 @@
 # @mastra/opencode
 
+## 0.0.35-alpha.12
+
+### Patch Changes
+
+- Updated dependencies [[`bbcd93c`](https://github.com/mastra-ai/mastra/commit/bbcd93cf7d8aa1007d6d84bfd033b8015c912087)]:
+  - @mastra/core@1.33.0-alpha.11
+
 ## 0.0.35-alpha.11
 
 ### Patch Changes
